@@ -1,121 +1,66 @@
-# 🌾 AI-Driven Parametric Crop Insurance (Tamil Nadu)
+# 🏥 MedInsight Triage Routing
 
-A machine learning pipeline that predicts crop yield-loss events and their severity from climate and satellite signals, converts them into automated insurance payout tiers, and explains each decision in plain language.
+Turns a health check-up report into a specialist queue, so patients see only the specialists their results call for.
 
----
+> ⚠️ Demo project. The thresholds have not been clinically reviewed. Not for real patient care.
 
-## Problem
-
-Traditional crop insurance relies on slow, manual field inspections. **Parametric insurance** pays automatically when measurable triggers (rainfall, drought indices, vegetation health) cross a threshold. This project builds the prediction and payout engine for Tamil Nadu: 27 districts, 5 crops, 2000 to 2023.
-
-## Pipeline
+## Flow
 
 ```
-Climate + NDVI + yield data
-          │
-          ▼
-┌─────────────────────┐
-│ 1. Data fusion      │  rainfall, temperature, SPI/SPEI, NDVI, yield
-└─────────┬───────────┘
-          ▼
-┌─────────────────────┐   Stage 1: loss-event classifier (>20% loss)
-│ 2. Two-stage        │   Stage 2: severity regressor (0-100)
-│    XGBoost          │   Optuna-tuned, F1-optimised threshold
-└─────────┬───────────┘
-          ▼
-┌─────────────────────┐   100% at severity ≥70, 75% at ≥50,
-│ 3. Payout tiers     │   50% at ≥35, 25% at ≥20, else 0%
-└─────────┬───────────┘
-          ▼
-┌─────────────────────┐
-│ 4. SHAP attribution │  top drivers per claim
-└─────────┬───────────┘
-          ▼
-┌─────────────────────┐   farmer explanation + technical
-│ 5. LLM explainer    │   interpretation (Groq)
-└─────────────────────┘
+PDF / image / text report
+        │  Groq LLM extracts the values
+        ▼
+LangGraph: score 6 panels in parallel (rule-based)
+        │
+        ▼
+Route to ONE specialist at a time
+        │  critical first, otherwise shortest queue
+        ▼
+Specialist approves or refers → physician signs off
 ```
 
-## Key Design Decisions
+## Panels
 
-| Decision | Reason |
-|---|---|
-| Target is LOWESS-detrended yield loss | Removes long-term technology trend, so the model learns climate signal |
-| Excludes year, area, production, yield | Prevents leakage and memorising bad calendar years |
-| Stratified negative-chunk ensemble | Handles the ~9% positive rate |
-| Severity regressor trained on loss rows only | Severity is only meaningful given a loss event |
-| Soft payout gate in a narrow band below the threshold | A full continuous payout leaked money onto confidently safe rows, so the hard gate stays elsewhere |
-| GroupKFold by year, plus a chronological holdout | Tests generalisation to unseen years |
+| Panel | Specialist | Inputs |
+|---|---|---|
+| Heart | Cardiologist | BP, LDL, HDL, total cholesterol, triglycerides |
+| Lungs | Pulmonologist | SpO2, FEV1/FVC, chest X-ray |
+| Liver | Hepatologist | ALT, AST, bilirubin |
+| Kidney | Nephrologist | Creatinine, eGFR |
+| Diabetes | Diabetologist | Fasting and post-meal glucose, HbA1c |
+| General | General physician | Haemoglobin, BMI |
 
-## Results
+Severity: **0** normal · **1** borderline · **2** abnormal · **3** critical
 
-Metric	Grouped 5-fold CV	Chronological holdout (2019–2023)
-F1 score	0.279	0.250
-Precision	0.221	0.200
-Recall	0.379	0.333
-True negatives	2117	503
-False positives	338	24
-False negatives	157	12
-True positives	96	6
-Severity RMSE	18.25	17.13
-Severity MAE	13.61	13.20
-Severity R²	0.106	0.420
-Classifier threshold	0.89	0.89
+## Design choices
 
+- **Rules decide the routing**, so every decision can be explained. The LLM reads the report.
+- **Patients stay in their queue** once assigned.
+- **Panels not sent to a specialist** still go to the physician at sign-off.
+- **Audit trail** records each routing step and action.
 
-Evaluation: GroupKFold (5 folds, by year) and a chronological holdout (train ≤2018, test 2019 to 2023).
-
-### Limitation: basis risk
-
-Labels and features are **district-level averages** over many farms, which caps how much any model can learn about individual-farm losses. With only about 250 loss events across 27 districts × 5 crops × 24 years, performance is limited by data granularity, not just by the model. Farm-level yield data would be the biggest improvement.
-
-## Project Structure
-
-```
-├── fuse_tn_multicrop_long.py            # data fusion
-├── Final model/
-│   ├── final_extended_model.py          # two-stage XGBoost + payout calibration
-│   ├── stage4_shap_attribution.py       # SHAP drivers
-│   ├── stage5_llm_explainer.py          # LLM explanations
-│   ├── run_pipeline.py                  # end-to-end runner
-│   ├── app.py                           # demo app
-│   ├── extended_model_results.json
-│   └── payout_calibration_extended.json
-├── requirements.txt
-└── .env.example
-```
-
-## Tech Stack
-
-| Area | Tools |
-|---|---|
-| Modelling | XGBoost, scikit-learn, Optuna |
-| Explainability | SHAP |
-| LLM | Groq API |
-| Data | pandas, NumPy |
-
-## How to Run
+## Run
 
 ```bash
-git clone https://github.com/kannappan1198-svg/parametric-crop-insurance-tn.git
-cd parametric-crop-insurance-tn
 pip install -r requirements.txt
-
-cp .env.example .env        # Windows: copy .env.example .env
-# add your GROQ_API_KEY in .env
-
-cd "Final model"
-python run_pipeline.py
+echo "GROQ_API_KEY=your_key" > .env    # Windows: create .env in Notepad
+uvicorn main:app --reload
 ```
 
-Datasets are **not included** because of size and source licensing. The modelling table is built from public district-level yield data (dataful.in), climate data and MODIS NDVI. Trained model files are generated by running the pipeline.
+| Page | URL |
+|---|---|
+| Report analyzer | http://localhost:8000 |
+| Doctor queue | http://localhost:8000/doctor |
 
-## Roadmap
+## Tech stack
 
-- Delivery layer (SMS / dashboard via FastAPI)
-- Farm-level data to reduce basis risk
+FastAPI · LangGraph · Groq · ChromaDB · SQLite
+
+## Limitations
+
+- No login or access control, so do not expose it publicly or enter real patient data.
+- Queue length is the number of open cases, not consultation time.
 
 ## Author
 
-**Kanna**, M.Tech AI & Data Science, SRMIST
-[GitHub](https://github.com/kannappan1198-svg)
+**Kanna**, M.Tech AI & Data Science, SRMIST · [GitHub](https://github.com/kannappan1198-svg)
