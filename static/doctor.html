@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedInsight review queue</title>
+<style>
+:root{--bg:#eef2f3;--card:#fff;--ink:#14282d;--line:#cfdadd;--brand:#2c7a7b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101c1f;--card:#182a2e;--ink:#e4eef0;--line:#31474c;--brand:#4fb3b4;color-scheme:dark}}
+body{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);max-width:860px;margin:auto;padding:20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+textarea,input[type=text]{width:100%;box-sizing:border-box;padding:8px}
+button{background:var(--brand);color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer;margin:4px 4px 0 0}
+.p{border-left:6px solid var(--line);padding:6px 10px;margin:8px 0}
+.s1{border-color:#d69e2e}.s2{border-color:#dd6b20}.s3{border-color:#c53030}
+</style></head><body>
+<h1>Review queue</h1>
+<section>
+<textarea id="text" rows="4" placeholder="Paste report values, e.g. Male 52, BP 150/95, LDL 170, SpO2 98"></textarea>
+<input type="file" id="file" accept=".pdf,image/*">
+<p id="sym"></p><button onclick="create()">Triage report</button> <span id="msg"></span>
+</section>
+<label>View as <select id="role" onchange="show()"></select></label>
+<div id="list"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('sym').innerHTML=['chest_pain','breathlessness','cough','jaundice','swelling'].map(s=>`<label><input type="checkbox" value="${s}"> ${s.replace('_',' ')}</label> `).join('');
+$('role').innerHTML=['physician','heart','lungs','liver','kidney','diabetes','general','completed'].map(r=>`<option>${r}</option>`).join('');
+async function post(url,obj){
+  const f=new FormData(); for(const k in obj) if(obj[k]) f.append(k,obj[k]);
+  const r=await fetch(url,{method:'POST',body:f});
+  if(!r.ok){const e=await r.json().catch(()=>({}));$('msg').textContent=e.detail||'Request failed. Check the server log.';return false}
+  $('msg').textContent='';await show();return true;
+}
+async function create(){
+  $('msg').textContent='Reading report…';
+  const symptoms=[...document.querySelectorAll('#sym input:checked')].map(i=>i.value).join(',');
+  await post('/cases',{text:$('text').value,file:$('file').files[0],symptoms});
+}
+function act(id,panel,action){post(`/cases/${id}/panels/${panel}`,{action,note:$(`n-${id}-${panel}`)?.value})}
+async function show(){
+  const role=$('role').value, cases=await (await fetch('/cases')).json();
+  const current=c=>c.current;
+  $('list').innerHTML=cases.filter(c=>role==='completed'?c.signed_off:!c.signed_off&&(role==='physician'||current(c)===role)).map(c=>{
+    const now=current(c);
+    const visible=c.panels.filter(p=>role==='physician'||role==='completed'||p.panel===role||p.status==='approved');
+    return `<section><h3>#${c.id} ${esc(c.patient)} ${c.signed_off?'(signed off)':now?'(now with '+now+')':'(ready for sign-off)'}</h3>
+    ${visible.map(p=>`
+      <div class="p s${p.severity}"><b>${p.panel}</b>: ${p.status==='pending'&&p.panel!==now?'waiting its turn':p.status.replace('_',' ')}<br>
+      ${esc(p.findings.join(', '))} ${p.note?'<br>Note: '+esc(p.note):''}
+      ${!c.signed_off&&p.panel===now&&role===now?`<input type="text" id="n-${c.id}-${p.panel}" placeholder="Doctor’s note"><button onclick="act(${c.id},'${p.panel}','approve')">Approve</button>`:''}
+      ${!c.signed_off&&role==='physician'&&['skip_suggested','not_tested'].includes(p.status)?`<br><button onclick="act(${c.id},'${p.panel}','refer')">Refer anyway</button>`:''}
+      </div>`).join('')}
+    ${role==='physician'&&!c.signed_off&&!now?`<button onclick="post('/cases/${c.id}/signoff',{})">Sign off report</button>`:''}
+    </section>`}).join('')||'<p>No cases waiting.</p>';
+}
+show();
+</script></body></html>

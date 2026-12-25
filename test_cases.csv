@@ -1,0 +1,9 @@
+id,patient_gender,systolic_bp,diastolic_bp,ldl,spo2,alt,creatinine,hba1c,hemoglobin,symptoms,expected
+1,Male,118,76,95,98,25,0.9,5.2,14.5,,
+2,Male,152,96,172,98,30,1.0,5.4,14.8,,heart
+3,Female,116,74,90,97,22,0.8,7.8,12.8,,diabetes
+4,Female,122,78,100,91,28,0.7,5.3,12.5,cough,lungs
+5,Male,120,78,105,98,160,1.0,5.5,15.0,,liver
+6,Male,126,78,110,97,35,2.1,6.9,11.8,,kidney;diabetes;general
+7,Male,120,76,98,98,30,0.9,5.3,14.0,chest_pain,heart
+8,Female,118,76,92,99,20,1.2,5.1,13.0,,kidney

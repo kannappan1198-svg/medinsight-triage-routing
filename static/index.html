@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MedScan AI — Health Report Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #f8fafc;
+    --border: #e2e8f0;
+    --text: #1a202c;
+    --text-muted: #718096;
+    --accent: #2c7a7b;
+    --accent-light: #e6fffa;
+    --accent-dark: #1d5c5c;
+    --normal: #276749;
+    --normal-bg: #f0fff4;
+    --warning: #92400e;
+    --warning-bg: #fffbeb;
+    --danger: #9b2335;
+    --danger-bg: #fff5f5;
+    --low: #1e40af;
+    --low-bg: #eff6ff;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 64px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 1rem;
+  }
+  .header-tag {
+    margin-left: auto;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .25rem .65rem;
+    border-radius: 20px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+  .hero h1 {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.25;
+    margin-bottom: .5rem;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p {
+    color: var(--text-muted);
+    font-size: 1rem;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-title {
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: .5rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: .3rem;
+    border-radius: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: .6rem 1rem;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(0,0,0,.1);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── UPLOAD ZONE ── */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    position: relative;
+    background: var(--surface2);
+  }
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: .75rem; }
+  .upload-zone h3 { font-size: 1rem; font-weight: 500; color: var(--text); }
+  .upload-zone p { font-size: .85rem; color: var(--text-muted); margin-top: .25rem; }
+  .upload-preview {
+    margin-top: 1rem;
+    padding: .75rem 1rem;
+    background: var(--accent-light);
+    border-radius: 8px;
+    font-size: .875rem;
+    color: var(--accent-dark);
+    display: flex; align-items: center; gap: .5rem;
+    display: none;
+  }
+
+  /* ── TEXTAREA ── */
+  textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: 'DM Mono', monospace;
+    font-size: .875rem;
+    color: var(--text);
+    background: var(--surface2);
+    resize: vertical;
+    min-height: 180px;
+    transition: border-color .2s;
+    line-height: 1.7;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  textarea::placeholder { color: var(--text-muted); }
+
+  /* ── BUTTON ── */
+  .btn-analyze {
+    width: 100%;
+    margin-top: 1.25rem;
+    padding: .85rem 1.5rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+  }
+  .btn-analyze:hover { background: var(--accent-dark); }
+  .btn-analyze:active { transform: scale(.99); }
+  .btn-analyze:disabled { background: #a0aec0; cursor: not-allowed; }
+
+  /* ── LOADER ── */
+  .loader {
+    display: none;
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+  }
+  .loader.active { display: block; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    margin: 0 auto 1rem;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-steps { font-size: .85rem; }
+  .step { opacity: .4; transition: opacity .3s; padding: .2rem 0; }
+  .step.active { opacity: 1; color: var(--accent); font-weight: 500; }
+  .step.done { opacity: .6; }
+  .step.done::before { content: "✓ "; }
+
+  /* ── RESULTS ── */
+  #results { display: none; }
+
+  /* Patient info strip */
+  .patient-strip {
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    color: white;
+    border-radius: var(--radius);
+    padding: 1.25rem 1.75rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .patient-strip .avatar {
+    width: 48px; height: 48px;
+    background: rgba(255,255,255,.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+  .patient-strip h2 { font-size: 1.1rem; font-weight: 600; }
+  .patient-strip p { font-size: .85rem; opacity: .85; }
+  .extraction-badge {
+    margin-left: auto;
+    background: rgba(255,255,255,.15);
+    padding: .3rem .8rem;
+    border-radius: 20px;
+    font-size: .75rem;
+    font-weight: 500;
+  }
+
+  /* Overall status */
+  .overall-status {
+    padding: 1rem 1.5rem;
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 1.5rem;
+    font-size: .95rem;
+    color: var(--accent-dark);
+  }
+
+  /* Biomarker grid */
+  .biomarker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .bm-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .bm-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .bm-card.normal::before { background: var(--normal); }
+  .bm-card.warning::before { background: #d97706; }
+  .bm-card.danger::before { background: var(--danger); }
+  .bm-card.low::before { background: var(--low); }
+  .bm-label {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: .4rem;
+  }
+  .bm-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .bm-unit { font-size: .7rem; color: var(--text-muted); margin-left: .2rem; }
+  .bm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: .5rem;
+    font-size: .75rem;
+    font-weight: 600;
+    padding: .2rem .6rem;
+    border-radius: 20px;
+  }
+  .bm-badge.normal { background: var(--normal-bg); color: var(--normal); }
+  .bm-badge.warning { background: var(--warning-bg); color: var(--warning); }
+  .bm-badge.danger { background: var(--danger-bg); color: var(--danger); }
+  .bm-badge.low { background: var(--low-bg); color: var(--low); }
+
+  /* Insights */
+  .insight-list { display: flex; flex-direction: column; gap: .75rem; }
+  .insight-item {
+    display: flex;
+    gap: .75rem;
+    padding: .9rem 1rem;
+    background: var(--surface2);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: .9rem;
+  }
+  .insight-key {
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 120px;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+    font-size: .82rem;
+  }
+
+  /* Exercise plan */
+  .exercise-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+  .ex-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem;
+    background: var(--surface);
+    position: relative;
+  }
+  .ex-activity {
+    font-weight: 600;
+    font-size: .95rem;
+    color: var(--text);
+    margin-bottom: .4rem;
+  }
+  .ex-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-bottom: .6rem;
+  }
+  .ex-pill {
+    font-size: .72rem;
+    padding: .2rem .6rem;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .ex-pill.time { background: #e0f2fe; color: #0369a1; }
+  .ex-pill.freq { background: #ede9fe; color: #5b21b6; }
+  .ex-pill.intensity-Light { background: #dcfce7; color: #15803d; }
+  .ex-pill.intensity-Moderate { background: #fef9c3; color: #854d0e; }
+  .ex-pill.intensity-Vigorous { background: #fee2e2; color: #991b1b; }
+  .ex-benefit {
+    font-size: .8rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Tips */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media(max-width:600px) { .tips-grid { grid-template-columns: 1fr; } }
+  .tips-section h4 {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--text-muted);
+    margin-bottom: .75rem;
+  }
+  .tip-item {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    font-size: .875rem;
+    margin-bottom: .6rem;
+    padding: .6rem .75rem;
+    background: var(--surface2);
+    border-radius: 8px;
+  }
+  .tip-icon { flex-shrink: 0; font-size: 1rem; }
+
+  /* Doctor alert */
+  .doctor-alert {
+    background: #fff5f5;
+    border: 1px solid #fed7d7;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    gap: .75rem;
+    align-items: flex-start;
+    font-size: .9rem;
+    color: #742a2a;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Sources */
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: .75rem;
+  }
+  .source-tag {
+    font-size: .72rem;
+    padding: .2rem .65rem;
+    background: var(--accent-light);
+    color: var(--accent);
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* Error */
+  .error-box {
+    background: #fff5f5;
+    border: 1px solid #fc8181;
+    border-radius: 10px;
+    padding: 1.25rem;
+    color: #742a2a;
+    display: none;
+  }
+  .error-box.show { display: block; }
+
+  /* Section headings */
+  .section-heading {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .section-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">🩺</div>
+    MedScan AI
+  </a>
+  <span class="header-tag">Powered by Groq + RAG</span>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Your health report,<br><span>explained simply.</span></h1>
+    <p>Upload a medical report or type your values — get an instant plain-English summary and a personalized exercise plan.</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <p class="card-title">Analyze a Report</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="upload">📄 Upload PDF / Image</button>
+      <button class="tab-btn" data-tab="manual">✏️ Enter Values Manually</button>
+    </div>
+
+    <!-- Upload Tab -->
+    <div class="tab-panel active" id="tab-upload">
+      <div class="upload-zone" id="dropzone">
+        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.webp" />
+        <div class="upload-icon">📋</div>
+        <h3>Drop your report here or click to browse</h3>
+        <p>PDF, JPG, PNG, WEBP — scanned reports supported · Max 10MB</p>
+      </div>
+      <div class="upload-preview" id="uploadPreview">
+        <span>📎</span>
+        <span id="fileName"></span>
+      </div>
+      <button class="btn-analyze" id="btnUpload" disabled>
+        🔬 Analyze Report
+      </button>
+    </div>
+
+    <!-- Manual Tab -->
+    <div class="tab-panel" id="tab-manual">
+      <textarea id="manualInput" placeholder="Paste your report text OR type your values, for example:
+
+Patient: John Doe, Age 45, Male
+Fasting Glucose: 145 mg/dL
+Blood Pressure: 138/88 mmHg
+Total Cholesterol: 215 mg/dL
+LDL: 145 mg/dL
+HDL: 42 mg/dL
+Triglycerides: 185 mg/dL
+Hemoglobin: 13.2 g/dL
+Creatinine: 1.1 mg/dL
+BMI: 27.4"></textarea>
+      <button class="btn-analyze" id="btnManual">
+        🔬 Analyze Values
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Box -->
+  <div class="error-box" id="errorBox">
+    <strong>⚠️ Analysis failed:</strong> <span id="errorMsg"></span>
+  </div>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <div class="loader-steps">
+      <div class="step" id="s1">Extracting biomarkers from your report...</div>
+      <div class="step" id="s2">Classifying health indicators...</div>
+      <div class="step" id="s3">Retrieving medical guidelines (RAG)...</div>
+      <div class="step" id="s4">Generating personalized health plan...</div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <!-- Patient Strip -->
+    <div class="patient-strip" id="patientStrip">
+      <div class="avatar">👤</div>
+      <div>
+        <h2 id="patientName">Patient</h2>
+        <p id="patientMeta">—</p>
+      </div>
+      <div class="extraction-badge" id="extractionBadge">—</div>
+    </div>
+
+    <!-- Doctor Alert -->
+    <div class="doctor-alert" id="doctorAlert" style="display:none">
+      <span>🚨</span>
+      <span id="doctorAlertText"></span>
+    </div>
+
+    <!-- Overall Status -->
+    <div class="overall-status" id="overallStatus"></div>
+
+    <!-- Biomarker Grid -->
+    <p class="section-heading">📊 Biomarker Dashboard</p>
+    <div class="biomarker-grid" id="biomarkerGrid"></div>
+
+    <!-- Insights -->
+    <div class="card">
+      <p class="section-heading">💡 What Your Results Mean</p>
+      <div class="insight-list" id="insightList"></div>
+    </div>
+
+    <!-- Exercise Plan -->
+    <div class="card">
+      <p class="section-heading">🧘 Your Personalized Activity Plan</p>
+      <div class="exercise-grid" id="exerciseGrid"></div>
+    </div>
+
+    <!-- Tips -->
+    <div class="card">
+      <p class="section-heading">🌱 Diet & Lifestyle Tips</p>
+      <div class="tips-grid" id="tipsGrid"></div>
+    </div>
+
+    <!-- RAG Sources -->
+    <div class="card">
+      <p class="card-title">Evidence Sources (RAG)</p>
+      <div class="sources" id="ragSources"></div>
+    </div>
+
+  </div><!-- /results -->
+</main>
+
+<script>
+// ── TABS ────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    hideError();
+  });
+});
+
+// ── FILE UPLOAD ──────────────────────────────────────────────────────────────
+const fileInput = document.getElementById('fileInput');
+const dropzone  = document.getElementById('dropzone');
+const btnUpload = document.getElementById('btnUpload');
+const uploadPreview = document.getElementById('uploadPreview');
+const fileName  = document.getElementById('fileName');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) {
+    fileName.textContent = fileInput.files[0].name;
+    uploadPreview.style.display = 'flex';
+    btnUpload.disabled = false;
+  }
+});
+
+['dragover','dragenter'].forEach(e => dropzone.addEventListener(e, ev => {
+  ev.preventDefault(); dropzone.classList.add('dragover');
+}));
+['dragleave','drop'].forEach(e => dropzone.addEventListener(e, ev => {
+  ev.preventDefault(); dropzone.classList.remove('dragover');
+  if (e === 'drop' && ev.dataTransfer.files[0]) {
+    fileInput.files = ev.dataTransfer.files;
+    fileInput.dispatchEvent(new Event('change'));
+  }
+}));
+
+btnUpload.addEventListener('click', async () => {
+  if (!fileInput.files[0]) return;
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  await runAnalysis('/analyze/upload', fd, 'multipart');
+});
+
+// ── MANUAL INPUT ─────────────────────────────────────────────────────────────
+document.getElementById('btnManual').addEventListener('click', async () => {
+  const text = document.getElementById('manualInput').value.trim();
+  if (!text) { showError('Please enter some values before analyzing.'); return; }
+  const fd = new FormData();
+  fd.append('text', text);
+  await runAnalysis('/analyze/manual', fd, 'multipart');
+});
+
+// ── LOADER ANIMATION ─────────────────────────────────────────────────────────
+function startLoader() {
+  document.getElementById('loader').classList.add('active');
+  document.getElementById('results').style.display = 'none';
+  hideError();
+  const steps = ['s1','s2','s3','s4'];
+  let i = 0;
+  steps.forEach(s => document.getElementById(s).className = 'step');
+  const iv = setInterval(() => {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'step done';
+    if (i < steps.length) {
+      document.getElementById(steps[i]).className = 'step active';
+      i++;
+    } else { clearInterval(iv); }
+  }, 1800);
+  return iv;
+}
+function stopLoader(iv) {
+  clearInterval(iv);
+  document.getElementById('loader').classList.remove('active');
+  ['s1','s2','s3','s4'].forEach(s => document.getElementById(s).className = 'step done');
+}
+
+// ── MAIN FETCH ────────────────────────────────────────────────────────────────
+async function runAnalysis(url, body) {
+  const iv = startLoader();
+  try {
+    const res = await fetch(url, { method: 'POST', body });
+    const data = await res.json();
+    stopLoader(iv);
+    if (!res.ok) { showError(data.detail || 'Server error'); return; }
+    renderResults(data);
+  } catch(err) {
+    stopLoader(iv);
+    showError('Network error: ' + err.message);
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderResults(data) {
+  // Patient strip
+  const pi = data.patient_info || {};
+  document.getElementById('patientName').textContent = pi.name || 'Patient Report';
+  const meta = [pi.age && `Age ${pi.age}`, pi.gender, pi.date].filter(Boolean).join(' · ');
+  document.getElementById('patientMeta').textContent = meta || 'Medical Report Analysis';
+  document.getElementById('extractionBadge').textContent = data.extraction_method || '';
+
+  // Overall status
+  const s = data.summary || {};
+  document.getElementById('overallStatus').textContent = s.overall_health_status || '';
+
+  // Doctor alert
+  if (s.doctor_alert) {
+    document.getElementById('doctorAlertText').textContent = s.doctor_alert;
+    document.getElementById('doctorAlert').style.display = 'flex';
+  } else {
+    document.getElementById('doctorAlert').style.display = 'none';
+  }
+
+  // Biomarker grid
+  const LABELS = {
+    glucose_fasting:      'Fasting Glucose',
+    glucose_postprandial: 'Post-meal Glucose',
+    hba1c:                'HbA1c',
+    blood_pressure:       'Blood Pressure',
+    total_cholesterol:    'Total Cholesterol',
+    ldl:                  'LDL (Bad)',
+    hdl:                  'HDL (Good)',
+    triglycerides:        'Triglycerides',
+    hemoglobin:           'Hemoglobin',
+    creatinine:           'Creatinine',
+    bmi:                  'BMI',
+  };
+  const grid = document.getElementById('biomarkerGrid');
+  grid.innerHTML = '';
+  const cl = data.classifications || {};
+  Object.entries(cl).forEach(([key, v]) => {
+    const label = LABELS[key] || key.replace(/_/g,' ');
+    const css = v.css || 'normal';
+    grid.innerHTML += `
+      <div class="bm-card ${css}">
+        <div class="bm-label">${label}</div>
+        <div class="bm-value">${v.value}<span class="bm-unit">${v.unit||''}</span></div>
+        <div class="bm-badge ${css}">${v.emoji||''} ${v.status||''}</div>
+      </div>`;
+  });
+
+  // Insights
+  const insights = s.biomarker_insights || {};
+  const insightList = document.getElementById('insightList');
+  insightList.innerHTML = '';
+  if (Object.keys(insights).length === 0) {
+    insightList.innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">No specific insights generated.</p>';
+  } else {
+    Object.entries(insights).forEach(([k,v]) => {
+      insightList.innerHTML += `
+        <div class="insight-item">
+          <div class="insight-key">${k.replace(/_/g,' ')}</div>
+          <div>${v}</div>
+        </div>`;
+    });
+  }
+
+  // Exercise plan
+  const exGrid = document.getElementById('exerciseGrid');
+  exGrid.innerHTML = '';
+  const plan = s.exercise_plan || [];
+  if (plan.length === 0) {
+    exGrid.innerHTML = '<p style="color:var(--text-muted)">No exercise plan generated.</p>';
+  } else {
+    plan.forEach(ex => {
+      const intCss = (ex.intensity||'Moderate').replace(/\s+/g,'-');
+      exGrid.innerHTML += `
+        <div class="ex-card">
+          <div class="ex-activity">🏃 ${ex.activity}</div>
+          <div class="ex-meta">
+            <span class="ex-pill time">⏱ ${ex.duration}</span>
+            <span class="ex-pill freq">📅 ${ex.frequency}</span>
+            <span class="ex-pill intensity-${intCss}">${ex.intensity}</span>
+          </div>
+          <div class="ex-benefit">${ex.benefit}</div>
+        </div>`;
+    });
+  }
+
+  // Diet + Lifestyle tips
+  const tipsGrid = document.getElementById('tipsGrid');
+  tipsGrid.innerHTML = '';
+  const diet = s.diet_tips || [];
+  const life = s.lifestyle_tips || [];
+  let dietHTML = '<div class="tips-section"><h4>🥗 Diet</h4>';
+  diet.forEach(t => { dietHTML += `<div class="tip-item"><span class="tip-icon">✅</span><span>${t}</span></div>`; });
+  dietHTML += '</div>';
+  let lifeHTML = '<div class="tips-section"><h4>💤 Lifestyle</h4>';
+  life.forEach(t => { lifeHTML += `<div class="tip-item"><span class="tip-icon">✅</span><span>${t}</span></div>`; });
+  lifeHTML += '</div>';
+  tipsGrid.innerHTML = dietHTML + lifeHTML;
+
+  // RAG sources
+  const srcDiv = document.getElementById('ragSources');
+  srcDiv.innerHTML = '';
+  (data.rag_sources || []).forEach(src => {
+    srcDiv.innerHTML += `<span class="source-tag">📚 ${src}</span>`;
+  });
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBox').classList.add('show');
+}
+function hideError() {
+  document.getElementById('errorBox').classList.remove('show');
+}
+</script>
+</body>
+</html>

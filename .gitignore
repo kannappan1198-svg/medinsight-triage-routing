@@ -1,0 +1,13 @@
+.env
+chroma_db/
+cases.db
+__pycache__/
+
+.env
+chroma_db/
+__pycache__/
+uploads/
+*.db
+
+venv/
+.venv/
